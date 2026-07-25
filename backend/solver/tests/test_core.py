@@ -1,6 +1,5 @@
 import pytest
-from solver.core import solve, is_valid, find_empty
-
+from solver.core import solve, is_valid, find_empty, is_board_valid
 #test_solve_valid_puzzle — a real solvable puzzle,
 #assert solve() returns True and board has no zeros left.
 
@@ -69,3 +68,31 @@ def test_find_empty_on_full_board():
         [3 ,4 ,5 ,2 ,8 ,6 ,1 ,7 ,9]
     ]
     assert find_empty(board) == (None, None)
+
+def test_is_board_valid_detects_conflict():
+    board = [
+        [5, 5, 0, 0, 7, 0, 0, 0, 0],  # conflict: two 5s in row 0
+        [6, 0, 0, 1, 9, 5, 0, 0, 0],
+        [0, 9, 8, 0, 0, 0, 0, 6, 0],
+        [8, 0, 0, 0, 6, 0, 0, 0, 3],
+        [4, 0, 0, 8, 0, 3, 0, 0, 1],
+        [7, 0, 0, 0, 2, 0, 0, 0, 6],
+        [0, 6, 0, 0, 0, 0, 2, 8, 0],
+        [0, 0, 0, 4, 1, 9, 0, 0, 5],
+        [0, 0, 0, 0, 8, 0, 0, 7, 9]
+    ]
+    assert is_board_valid(board) == False
+
+def test_is_board_valid_accepts_clean_board():
+    board = [
+        [5, 3, 0, 0, 7, 0, 0, 0, 0],
+        [6, 0, 0, 1, 9, 5, 0, 0, 0],
+        [0, 9, 8, 0, 0, 0, 0, 6, 0],
+        [8, 0, 0, 0, 6, 0, 0, 0, 3],
+        [4, 0, 0, 8, 0, 3, 0, 0, 1],
+        [7, 0, 0, 0, 2, 0, 0, 0, 6],
+        [0, 6, 0, 0, 0, 0, 2, 8, 0],
+        [0, 0, 0, 4, 1, 9, 0, 0, 5],
+        [0, 0, 0, 0, 8, 0, 0, 7, 9]
+    ]
+    assert is_board_valid(board) == True
