@@ -1,0 +1,30 @@
+.sudoku-board {
+    display: grid;
+    grid-template-columns: repeat(9, 40px);
+    grid-template-rows: repeat(9, 40px);
+    border: 3px solid #222;
+    width: fit-content;
+    margin: 40px auto;
+}
+
+.cell {
+    width: 40px;
+    height: 40px;
+    text-align: center;
+    font-size: 1.2rem;
+    border: 1px solid #999;
+    box-sizing: border-box;
+}
+
+.cell:focus {
+    outline: 2px solid #4a90d9;
+    z-index: 1;
+}
+
+.border-left-thick {
+    border-left: 3px solid #222;
+}
+
+.border-top-thick {
+    border-top: 3px solid #222;
+}
