@@ -1,0 +1,71 @@
+import pytest
+from solver.core import solve, is_valid, find_empty
+
+#test_solve_valid_puzzle — a real solvable puzzle,
+#assert solve() returns True and board has no zeros left.
+
+def test_solve_valid_puzzle():
+    board = [
+        [5, 3, 0, 0, 7, 0, 0, 0, 0],
+        [6, 0, 0, 1, 9, 5, 0, 0, 0],
+        [0, 9, 8, 0, 0, 0, 0, 6, 0],
+        [8, 0, 0, 0, 6, 0, 0, 0, 3],
+        [4, 0, 0, 8, 0, 3, 0, 0, 1],
+        [7, 0, 0, 0, 2, 0, 0, 0, 6],
+        [0, 6, 0, 0, 0, 0, 2, 8, 0],
+        [0, 0, 0, 4, 1, 9, 0, 0, 5],
+        [0, 0, 0, 0, 8, 0 ,0 ,7 ,9]
+    ]
+    assert solve(board) == True
+    assert all(all(cell != 0 for cell in row) for row in board) 
+
+#test_solve_unsolvable_puzzle — a puzzle with a conflict baked in
+#(e.g. two 5s in the same row), assert solve() returns False.
+def test_solve_unsolvable_puzzle():
+    board = [
+        [5, 3, 0, 0, 7, 0, 0, 0, 0],
+        [6, 5, 0, 1, 9, 5, 0, 0, 0],  # Conflict: two '5's in the same row
+        [0, 9, 8, 0, 0, 0, 0, 6, 0],
+        [8, 0, 0, 0, 6, 0, 0, 0, 3],
+        [4, 0, 0, 8, 0, 3, 0, 0, 1],
+        [7, 0, 0, 0, 2, 0 ,0 ,0 ,6],
+        [0 ,6 ,0 ,0 ,0 ,0 ,2 ,8 ,0],
+        [0 ,0 ,0 ,4 ,1 ,9 ,0 ,0 ,5],
+        [0 ,0 ,0 ,0 ,8 ,0 ,7 ,9 ,4]
+    ]
+    assert solve(board) == False
+
+#test_solve_already_solved_board 
+#a fully solved valid board,assert solve() returns True 
+#and board unchanged
+def test_solve_already_solved_board():
+    board = [
+        [5, 3, 4, 6, 7, 8, 9, 1, 2],
+        [6, 7, 2, 1, 9, 5, 3, 4, 8],
+        [1, 9, 8, 3, 4, 2, 5, 6, 7],
+        [8, 5, 9, 7, 6, 1, 4, 2 ,3],
+        [4 ,2 ,6 ,8 ,5 ,3 ,7 ,9 ,1],
+        [7 ,1 ,3 ,9 ,2 ,4 ,8 ,5 ,6],
+        [9 ,6 ,1 ,5 ,3 ,7 ,2 ,8 ,4],
+        [2 ,8 ,7 ,4 ,1 ,9 ,6 ,3 ,5],
+        [3 ,4 ,5 ,2 ,8 ,6 ,1 ,7 ,9]
+    ]
+    original_board = [row[:] for row in board] # Deep copy
+    assert solve(board) == True
+    assert board == original_board
+
+#test_find_empty_on_full_board 
+#assert find_empty returns (None, None) on a full board.
+def test_find_empty_on_full_board():
+    board = [
+        [5, 3, 4, 6, 7, 8, 9, 1, 2],
+        [6, 7, 2, 1, 9, 5, 3, 4, 8],
+        [1, 9, 8, 3, 4, 2, 5, 6, 7],
+        [8 ,5 ,9 ,7 ,6 ,1 ,4 ,2 ,3],
+        [4 ,2 ,6 ,8 ,5 ,3 ,7 ,9 ,1],
+        [7 ,1 ,3 ,9 ,2 ,4 ,8 ,5 ,6],
+        [9 ,6 ,1 ,5 ,3 ,7 ,2 ,8 ,4],
+        [2 ,8 ,7 ,4 ,1 ,9 ,6 ,3 ,5],
+        [3 ,4 ,5 ,2 ,8 ,6 ,1 ,7 ,9]
+    ]
+    assert find_empty(board) == (None, None)
