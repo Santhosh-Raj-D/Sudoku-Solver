@@ -119,3 +119,30 @@ def generate_puzzle(difficulty='medium'):
             removed += 1
 
     return puzzle
+
+# Backtracking solve that records every placement and backtrack as a step
+# Returns (solved: bool, steps: list of dicts with row, col, value, action)
+def solve_with_steps(board):
+    steps = []
+
+    def backtrack():
+        row, col = find_empty(board)
+        if row is None:
+            return True  # Solved
+
+        for num in range(1, 10):
+            if is_valid(board, row, col, num):
+                board[row][col] = num
+                steps.append({'row': row, 'col': col, 'value': num, 'action': 'place'})
+
+                if backtrack():
+                    return True
+
+                board[row][col] = 0  # Backtrack
+                steps.append({'row': row, 'col': col, 'value': num, 'action': 'remove'})
+
+        return False
+
+    solved = backtrack()
+    return solved, steps
+

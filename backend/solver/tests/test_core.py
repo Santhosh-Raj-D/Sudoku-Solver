@@ -1,7 +1,7 @@
 import pytest
 from solver.core import solve, is_valid, find_empty, is_board_valid
 from solver.core import generate_full_board, count_solutions
-from solver.core import generate_puzzle
+from solver.core import generate_puzzle, solve_with_steps
 
 #test_solve_valid_puzzle — a real solvable puzzle,
 #assert solve() returns True and board has no zeros left.
@@ -150,3 +150,20 @@ def test_generate_puzzle_easy_has_more_clues_than_hard():
 def test_generate_puzzle_invalid_difficulty_raises():
     with pytest.raises(ValueError):
         generate_puzzle('impossible')
+
+def test_solve_with_steps_returns_solved_and_steps():
+    board = [
+        [5, 3, 0, 0, 7, 0, 0, 0, 0],
+        [6, 0, 0, 1, 9, 5, 0, 0, 0],
+        [0, 9, 8, 0, 0, 0, 0, 6, 0],
+        [8, 0, 0, 0, 6, 0, 0, 0, 3],
+        [4, 0, 0, 8, 0, 3, 0, 0, 1],
+        [7, 0, 0, 0, 2, 0, 0, 0, 6],
+        [0, 6, 0, 0, 0, 0, 2, 8, 0],
+        [0, 0, 0, 4, 1, 9, 0, 0, 5],
+        [0, 0, 0, 0, 8, 0, 0, 7, 9]
+    ]
+    solved, steps = solve_with_steps(board)
+    assert solved == True
+    assert len(steps) > 0
+    assert all('row' in s and 'col' in s and 'value' in s and 'action' in s for s in steps)
