@@ -130,6 +130,53 @@ export default function SudokuBoard() {
         }
     };
 
+    // Fetch solve steps and animate them onto the board, one step every ~30ms
+    const handleSolveVisualize = async () => {
+    setError(null);
+    setOriginalBoard(board.map((row) => [...row]));
+
+    try {
+        const response = await fetch('http://127.0.0.1:8000/api/solve-steps/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ board })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            setError(data.error || 'Something went wrong.');
+            return;
+        }
+
+        const steps = data.steps;
+        let index = 0;
+
+        // Work on a local copy, not React state, to avoid stale closures
+        const workingBoard = board.map((row) => [...row]);
+
+        const interval = setInterval(() => {
+            if (index >= steps.length) {
+                clearInterval(interval);
+                return;
+            }
+
+            const step = steps[index];
+            const displayValue = step.action === 'place' ? step.value : 0;
+            workingBoard[step.row][step.col] = displayValue;
+
+            // Push a fresh copy to React state so it re-renders
+            setBoard(workingBoard.map((row) => [...row]));
+
+            index++;
+        }, 30);
+
+    } catch (err) {
+        setError('Failed to reach the server.');
+    }
+    };
     return (
         <div>
             <div className="sudoku-board">
@@ -207,6 +254,10 @@ export default function SudokuBoard() {
 
             <button onClick={handleClear}>
                 Clear
+            </button>
+            
+            <button onClick={handleSolveVisualize}>
+                Solve (Visualize)
             </button>
 
             {error && (

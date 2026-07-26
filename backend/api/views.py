@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from .serializers import SudokuBoardSerializer
 from solver.core import solve, is_board_valid, generate_puzzle
+from solver.core import solve_with_steps
 
 class GenerateView(APIView):
     def get(self, request):
@@ -45,3 +46,27 @@ class SolveView(APIView):
             )
 
         return Response({"solution": board_copy}, status=status.HTTP_200_OK)
+
+class SolveStepsView(APIView):
+    def post(self, request):
+        serializer = SudokuBoardSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        board = serializer.validated_data['board']
+
+        if not is_board_valid(board):
+            return Response(
+                {"error": "Invalid board: conflicting values present."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        board_copy = [row[:] for row in board]
+        solved, steps = solve_with_steps(board_copy)
+
+        if not solved:
+            return Response(
+                {"error": "No solution exists for this board."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        return Response({"steps": steps}, status=status.HTTP_200_OK)
