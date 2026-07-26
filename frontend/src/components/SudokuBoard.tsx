@@ -20,6 +20,20 @@ export default function SudokuBoard() {
         'easy' | 'medium' | 'hard'
     >('medium');
 
+    // Controls whether candidates are displayed
+    const [showCandidates, setShowCandidates] = useState(false);
+
+    // Stores candidate digits for every cell
+    const [candidates, setCandidates] = useState<number[][][]>(
+        Array(9)
+            .fill(null)
+            .map(() =>
+                Array(9)
+                    .fill(null)
+                    .map(() => [])
+            )
+    );
+
     // Handle changes to individual Sudoku cells
     const handleChange = (
         row: number,
@@ -36,14 +50,20 @@ export default function SudokuBoard() {
         newBoard[row][col] = num;
 
         setBoard(newBoard);
+
+        // Hide candidates because the board has changed
+        setShowCandidates(false);
     };
 
     // Solve the current Sudoku puzzle
     const handleSolve = async () => {
         setError(null);
+        setShowCandidates(false);
 
         // Save the current puzzle before solving
-        setOriginalBoard(board.map((row) => [...row]));
+        setOriginalBoard(
+            board.map((row) => [...row])
+        );
 
         try {
             const response = await fetch(
@@ -78,6 +98,7 @@ export default function SudokuBoard() {
             originalBoard.map((row) => [...row])
         );
 
+        setShowCandidates(false);
         setError(null);
     };
 
@@ -89,12 +110,23 @@ export default function SudokuBoard() {
 
         setBoard(emptyBoard);
         setOriginalBoard(emptyBoard);
+        setCandidates(
+            Array(9)
+                .fill(null)
+                .map(() =>
+                    Array(9)
+                        .fill(null)
+                        .map(() => [])
+                )
+        );
+        setShowCandidates(false);
         setError(null);
     };
 
     // Generate a new Sudoku puzzle
     const handleGenerate = async () => {
         setError(null);
+        setShowCandidates(false);
 
         try {
             const response = await fetch(
@@ -130,76 +162,129 @@ export default function SudokuBoard() {
         }
     };
 
-    // Fetch solve steps and animate them onto the board, one step every ~30ms
+    // Fetch solve steps and animate them onto the board
     const handleSolveVisualize = async () => {
-    setError(null);
-    setOriginalBoard(board.map((row) => [...row]));
+        setError(null);
+        setShowCandidates(false);
 
-    try {
-        const response = await fetch('http://127.0.0.1:8000/api/solve-steps/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ board })
-        });
+        // Save the current puzzle before solving
+        setOriginalBoard(
+            board.map((row) => [...row])
+        );
 
-        const data = await response.json();
+        try {
+            const response = await fetch(
+                'http://127.0.0.1:8000/api/solve-steps/',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ board }),
+                }
+            );
 
-        if (!response.ok) {
-            setError(data.error || 'Something went wrong.');
-            return;
-        }
+            const data = await response.json();
 
-        const steps = data.steps;
-        let index = 0;
-
-        // Work on a local copy, not React state, to avoid stale closures
-        const workingBoard = board.map((row) => [...row]);
-
-        const interval = setInterval(() => {
-            if (index >= steps.length) {
-                clearInterval(interval);
+            if (!response.ok) {
+                setError(
+                    data.error || 'Something went wrong.'
+                );
                 return;
             }
 
-            const step = steps[index];
-            const displayValue = step.action === 'place' ? step.value : 0;
-            workingBoard[step.row][step.col] = displayValue;
+            const steps = data.steps;
+            let index = 0;
 
-            // Push a fresh copy to React state so it re-renders
-            setBoard(workingBoard.map((row) => [...row]));
+            // Work on a local copy to avoid stale React state
+            const workingBoard = board.map(
+                (row) => [...row]
+            );
 
-            index++;
-        }, 30);
+            const interval = setInterval(() => {
+                if (index >= steps.length) {
+                    clearInterval(interval);
+                    return;
+                }
 
-    } catch (err) {
-        setError('Failed to reach the server.');
-    }
+                const step = steps[index];
+
+                const displayValue =
+                    step.action === 'place'
+                        ? step.value
+                        : 0;
+
+                workingBoard[step.row][step.col] =
+                    displayValue;
+
+                // Push a fresh copy to React state
+                setBoard(
+                    workingBoard.map(
+                        (row) => [...row]
+                    )
+                );
+
+                index++;
+            }, 30);
+        } catch (err) {
+            setError(
+                'Failed to reach the server.'
+            );
+        }
     };
+
+    // Toggle and fetch candidate digits for all empty cells
+    const handleToggleCandidates = async () => {
+        // If candidates are already visible, hide them
+        if (showCandidates) {
+            setShowCandidates(false);
+            return;
+        }
+
+        setError(null);
+
+        try {
+            const response = await fetch(
+                'http://127.0.0.1:8000/api/candidates/',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ board }),
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                setError(
+                    data.error || 'Something went wrong.'
+                );
+                return;
+            }
+
+            // Store candidate data from backend
+            setCandidates(data.candidates);
+
+            // Show candidate grids
+            setShowCandidates(true);
+        } catch (err) {
+            setError(
+                'Failed to reach the server.'
+            );
+        }
+    };
+
     return (
         <div>
             <div className="sudoku-board">
                 {board.map((row, rowIndex) =>
                     row.map((cell, colIndex) => (
-                        <input
+                        <div
                             key={`${rowIndex}-${colIndex}`}
-                            type="text"
-                            maxLength={1}
-                            value={
-                                cell === 0
-                                    ? ''
-                                    : cell
-                            }
-                            onChange={(e) =>
-                                handleChange(
-                                    rowIndex,
-                                    colIndex,
-                                    e.target.value
-                                )
-                            }
                             className={`
-                                cell
+                                cell-wrapper
                                 ${
                                     colIndex % 3 === 0
                                         ? 'border-left-thick'
@@ -211,57 +296,110 @@ export default function SudokuBoard() {
                                         : ''
                                 }
                             `}
-                        />
+                        >
+                            {showCandidates &&
+                            cell === 0 ? (
+                                <div className="candidates-grid">
+                                    {Array.from(
+                                        {
+                                            length: 9,
+                                        },
+                                        (_, i) => i + 1
+                                    ).map((num) => (
+                                        <span
+                                            key={num}
+                                            className="candidate-digit"
+                                        >
+                                            {candidates[
+                                                rowIndex
+                                            ][
+                                                colIndex
+                                            ].includes(
+                                                num
+                                            )
+                                                ? num
+                                                : ''}
+                                        </span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <input
+                                    type="text"
+                                    maxLength={1}
+                                    value={
+                                        cell === 0
+                                            ? ''
+                                            : cell
+                                    }
+                                    onChange={(e) =>
+                                        handleChange(
+                                            rowIndex,
+                                            colIndex,
+                                            e.target.value
+                                        )
+                                    }
+                                    className="cell"
+                                />
+                            )}
+                        </div>
                     ))
                 )}
             </div>
 
-            <select
-                value={difficulty}
-                onChange={(e) =>
-                    setDifficulty(
-                        e.target.value as
-                            | 'easy'
-                            | 'medium'
-                            | 'hard'
-                    )
-                }
-            >
-                <option value="easy">
-                    Easy
-                </option>
+            <div className="controls">
+                <select
+                    value={difficulty}
+                    onChange={(e) =>
+                        setDifficulty(
+                            e.target.value as
+                                | 'easy'
+                                | 'medium'
+                                | 'hard'
+                        )
+                    }
+                >
+                    <option value="easy">
+                        Easy
+                    </option>
 
-                <option value="medium">
-                    Medium
-                </option>
+                    <option value="medium">
+                        Medium
+                    </option>
 
-                <option value="hard">
-                    Hard
-                </option>
-            </select>
+                    <option value="hard">
+                        Hard
+                    </option>
+                </select>
 
-            <button onClick={handleGenerate}>
-                New Puzzle
-            </button>
+                <button onClick={handleGenerate}>
+                    New Puzzle
+                </button>
 
-            <button onClick={handleSolve}>
-                Solve
-            </button>
+                <button onClick={handleSolve}>
+                    Solve
+                </button>
 
-            <button onClick={handleReset}>
-                Reset
-            </button>
+                <button onClick={handleSolveVisualize}>
+                    Solve (Visualize)
+                </button>
 
-            <button onClick={handleClear}>
-                Clear
-            </button>
-            
-            <button onClick={handleSolveVisualize}>
-                Solve (Visualize)
-            </button>
+                <button onClick={handleToggleCandidates}>
+                    {showCandidates
+                        ? 'Hide Candidates'
+                        : 'Show Candidates'}
+                </button>
+
+                <button onClick={handleReset}>
+                    Reset
+                </button>
+
+                <button onClick={handleClear}>
+                    Clear
+                </button>
+            </div>
 
             {error && (
-                <p style={{ color: 'red' }}>
+                <p className="error-message">
                     {error}
                 </p>
             )}

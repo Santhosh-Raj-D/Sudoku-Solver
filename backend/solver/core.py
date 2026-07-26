@@ -146,3 +146,29 @@ def solve_with_steps(board):
     solved = backtrack()
     return solved, steps
 
+# Return list of valid candidate digits (1-9) for an empty cell at (row, col)
+# Reuses is_valid to check each digit against row/col/box constraints
+def get_candidates(board, row, col):
+    if board[row][col] != 0:
+        return []  # Not an empty cell
+
+    candidates = []
+    for num in range(1, 10):
+        if is_valid(board, row, col, num):
+            candidates.append(num)
+
+    return candidates
+
+# Return a 9x9 structure where each cell is either the list of valid
+# candidates (if empty) or an empty list (if already filled)
+def get_all_candidates(board):
+    all_candidates = []
+    for r in range(9):
+        row_candidates = []
+        for c in range(9):
+            if board[r][c] == 0:
+                row_candidates.append(get_candidates(board, r, c))
+            else:
+                row_candidates.append([])  # Already filled
+        all_candidates.append(row_candidates)
+    return all_candidates
