@@ -1,5 +1,8 @@
 import pytest
 from solver.core import solve, is_valid, find_empty, is_board_valid
+from solver.core import generate_full_board, count_solutions
+from solver.core import generate_puzzle
+
 #test_solve_valid_puzzle — a real solvable puzzle,
 #assert solve() returns True and board has no zeros left.
 
@@ -96,3 +99,54 @@ def test_is_board_valid_accepts_clean_board():
         [0, 0, 0, 0, 8, 0, 0, 7, 9]
     ]
     assert is_board_valid(board) == True
+
+def test_generate_full_board_is_valid_and_complete():
+    board = generate_full_board()
+    assert all(all(cell != 0 for cell in row) for row in board)
+    assert is_board_valid(board)
+
+def test_count_solutions_unique_puzzle():
+    board = [
+        [5, 3, 0, 0, 7, 0, 0, 0, 0],
+        [6, 0, 0, 1, 9, 5, 0, 0, 0],
+        [0, 9, 8, 0, 0, 0, 0, 6, 0],
+        [8, 0, 0, 0, 6, 0, 0, 0, 3],
+        [4, 0, 0, 8, 0, 3, 0, 0, 1],
+        [7, 0, 0, 0, 2, 0, 0, 0, 6],
+        [0, 6, 0, 0, 0, 0, 2, 8, 0],
+        [0, 0, 0, 4, 1, 9, 0, 0, 5],
+        [0, 0, 0, 0, 8, 0, 0, 7, 9]
+    ]
+    assert count_solutions(board) == 1
+
+def test_count_solutions_full_board():
+    board = [
+        [5, 3, 4, 6, 7, 8, 9, 1, 2],
+        [6, 7, 2, 1, 9, 5, 3, 4, 8],
+        [1, 9, 8, 3, 4, 2, 5, 6, 7],
+        [8, 5, 9, 7, 6, 1, 4, 2, 3],
+        [4, 2, 6, 8, 5, 3, 7, 9, 1],
+        [7, 1, 3, 9, 2, 4, 8, 5, 6],
+        [9, 6, 1, 5, 3, 7, 2, 8, 4],
+        [2, 8, 7, 4, 1, 9, 6, 3, 5],
+        [3, 4, 5, 2, 8, 6, 1, 7, 9]
+    ]
+    assert count_solutions(board) == 1
+
+def test_generate_puzzle_has_unique_solution():
+    puzzle = generate_puzzle('medium')
+    test_copy = [row[:] for row in puzzle]
+    assert count_solutions(test_copy) == 1
+
+def test_generate_puzzle_easy_has_more_clues_than_hard():
+    easy = generate_puzzle('easy')
+    hard = generate_puzzle('hard')
+
+    easy_clues = sum(1 for row in easy for cell in row if cell != 0)
+    hard_clues = sum(1 for row in hard for cell in row if cell != 0)
+
+    assert easy_clues > hard_clues
+
+def test_generate_puzzle_invalid_difficulty_raises():
+    with pytest.raises(ValueError):
+        generate_puzzle('impossible')

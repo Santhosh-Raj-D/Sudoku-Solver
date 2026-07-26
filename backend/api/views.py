@@ -5,7 +5,21 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import SudokuBoardSerializer
-from solver.core import solve, is_board_valid
+from solver.core import solve, is_board_valid, generate_puzzle
+
+class GenerateView(APIView):
+    def get(self, request):
+
+        difficulty = request.query_params.get('difficulty', 'easy').lower()
+
+        if difficulty not in ('easy', 'medium', 'hard'):
+            return Response(
+                {"error": "Difficulty must be 'easy', 'medium', or 'hard'."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        puzzle = generate_puzzle(difficulty=difficulty)
+        return Response({"puzzle": puzzle}, status=status.HTTP_200_OK)
 
 class SolveView(APIView):
     def post(self, request):

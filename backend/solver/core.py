@@ -1,3 +1,28 @@
+import random
+
+# Generate a complete, randomly-filled, valid 9x9 Sudoku solution
+# Same as backtracking solve, but tries digits in random order for variety
+def generate_full_board():
+    board = [[0 for _ in range(9)] for _ in range(9)]
+    def fill_board():
+        row, col = find_empty(board)
+        if row is None:
+            return True
+
+        nums = list(range(1, 10))
+        random.shuffle(nums)  # Randomize the order of numbers to try
+
+        for num in nums:
+            if is_valid(board, row, col, num):
+                board[row][col] = num
+                if fill_board():
+                    return True
+                board[row][col] = 0  # Backtrack
+
+        return False
+
+    fill_board()
+    return board
 
 # Check if placing num at board[row][col] violates row, column, or 3x3 box constraints
 def is_valid(board, row, col, num):
@@ -45,3 +70,52 @@ def is_board_valid(board):
                     return False
                 board[i][j] = num  # Restore the number
     return True
+
+# Count how many solutions a board has, stopping early once `limit` is reached
+# Used to verify puzzle uniqueness — we only care if count is 0, 1, or "more than 1"
+def count_solutions(board, limit=2):
+    row, col = find_empty(board)
+    if row is None:
+        return 1  # Found a valid solution
+
+    count = 0
+    for num in range(1, 10):
+        if is_valid(board, row, col, num):
+            board[row][col] = num
+            count += count_solutions(board, limit)
+            board[row][col] = 0  # Backtrack
+
+            if count >= limit:
+                break  # Stop counting if we reach the limit
+
+    return count
+
+# Generate a Sudoku puzzle with a unique solution at the given difficulty
+# difficulty: 'easy', 'medium', or 'hard' — controls how many clues remain
+def generate_puzzle(difficulty='medium'):
+    full_board = generate_full_board()
+    puzzle = [row[:] for row in full_board]
+
+    difficulty_map = {'easy': 40, 'medium': 50, 'hard': 60}
+    if difficulty not in difficulty_map:
+        raise ValueError("Difficulty must be 'easy', 'medium', or 'hard'.")
+    cells_to_remove = difficulty_map[difficulty]
+
+    positions = [(r, c) for r in range(9) for c in range(9)]
+    random.shuffle(positions)
+
+    removed = 0
+    for row, col in positions:
+        if removed >= cells_to_remove:
+            break
+
+        removed_value = puzzle[row][col]
+        puzzle[row][col] = 0
+
+        test_copy = [r[:] for r in puzzle]  # test on a copy, not the real puzzle
+        if count_solutions(test_copy) != 1:
+            puzzle[row][col] = removed_value  # restore, uniqueness broken
+        else:
+            removed += 1
+
+    return puzzle
