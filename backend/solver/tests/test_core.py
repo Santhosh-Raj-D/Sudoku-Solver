@@ -1,5 +1,7 @@
 import pytest
-from solver.core import solve, is_valid, find_empty, is_board_valid
+from solver.core import get_all_candidates, solve, find_empty
+from solver.core import is_valid 
+from solver.core import is_board_valid, get_candidates
 from solver.core import generate_full_board, count_solutions
 from solver.core import generate_puzzle, solve_with_steps
 
@@ -167,3 +169,52 @@ def test_solve_with_steps_returns_solved_and_steps():
     assert solved == True
     assert len(steps) > 0
     assert all('row' in s and 'col' in s and 'value' in s and 'action' in s for s in steps)
+
+def test_get_candidates_for_empty_cell():
+    board = [
+        [5, 3, 0, 0, 7, 0, 0, 0, 0],
+        [6, 0, 0, 1, 9, 5, 0, 0, 0],
+        [0, 9, 8, 0, 0, 0, 0, 6, 0],
+        [8, 0, 0, 0, 6, 0, 0, 0, 3],
+        [4, 0, 0, 8, 0, 3, 0, 0, 1],
+        [7, 0, 0, 0, 2, 0, 0, 0, 6],
+        [0, 6, 0, 0, 0, 0, 2, 8, 0],
+        [0, 0, 0, 4, 1, 9, 0, 0, 5],
+        [0, 0, 0, 0, 8, 0, 0, 7, 9]
+    ]
+    candidates = get_candidates(board, 0, 2)
+    assert isinstance(candidates, list)
+    assert all(1 <= c <= 9 for c in candidates)
+
+def test_get_candidates_for_filled_cell_is_empty():
+    board = [
+        [5, 3, 0, 0, 7, 0, 0, 0, 0],
+        [6, 0, 0, 1, 9, 5, 0, 0, 0],
+        [0, 9, 8, 0, 0, 0, 0, 6, 0],
+        [8, 0, 0, 0, 6, 0, 0, 0, 3],
+        [4, 0, 0, 8, 0, 3, 0, 0, 1],
+        [7, 0, 0, 0, 2, 0, 0, 0, 6],
+        [0, 6, 0, 0, 0, 0, 2, 8, 0],
+        [0, 0, 0, 4, 1, 9, 0, 0, 5],
+        [0, 0, 0, 0, 8, 0, 0, 7, 9]
+    ]
+    assert get_candidates(board, 0, 0) == []
+
+def test_get_all_candidates_shape():
+    board = [
+        [5, 3, 0, 0, 7, 0, 0, 0, 0],
+        [6, 0, 0, 1, 9, 5, 0, 0, 0],
+        [0, 9, 8, 0, 0, 0, 0, 6, 0],
+        [8, 0, 0, 0, 6, 0, 0, 0, 3],
+        [4, 0, 0, 8, 0, 3, 0, 0, 1],
+        [7, 0, 0, 0, 2, 0, 0, 0, 6],
+        [0, 6, 0, 0, 0, 0, 2, 8, 0],
+        [0, 0, 0, 4, 1, 9, 0, 0, 5],
+        [0, 0, 0, 0, 8, 0, 0, 7, 9]
+    ]
+    all_candidates = get_all_candidates(board)
+    assert len(all_candidates) == 9
+    assert all(len(row) == 9 for row in all_candidates)
+    assert all_candidates[0][0] == []  # filled cell
+    assert len(all_candidates[0][2]) > 0  # empty cell has candidates
+    

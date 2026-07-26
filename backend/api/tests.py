@@ -55,3 +55,24 @@ class GenerateViewTests(APITestCase):
         hard_clues = sum(1 for row in hard_response.data['puzzle'] for cell in row if cell != 0)
 
         self.assertGreater(easy_clues, hard_clues)
+
+class CandidatesViewTests(APITestCase):
+    def test_candidates_valid_board(self):
+        board = [
+            [5, 3, 0, 0, 7, 0, 0, 0, 0],
+            [6, 0, 0, 1, 9, 5, 0, 0, 0],
+            [0, 9, 8, 0, 0, 0, 0, 6, 0],
+            [8, 0, 0, 0, 6, 0, 0, 0, 3],
+            [4, 0, 0, 8, 0, 3, 0, 0, 1],
+            [7, 0, 0, 0, 2, 0, 0, 0, 6],
+            [0, 6, 0, 0, 0, 0, 2, 8, 0],
+            [0, 0, 0, 4, 1, 9, 0, 0, 5],
+            [0, 0, 0, 0, 8, 0, 0, 7, 9]
+        ]
+        response = self.client.post(reverse('candidates'), {"board": board}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('candidates', response.data)
+        self.assertEqual(response.data['candidates'][0][0], [])
+        self.assertGreater(len(response.data['candidates'][0][2]), 0)
+
+        
