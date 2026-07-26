@@ -1,11 +1,9 @@
-// 9x9 Sudoku board component with editable cells, 
-// state managed as number[][]
-
 import { useState } from 'react';
 import './SudokuBoard.css';
 
 export default function SudokuBoard() {
     const [board, setBoard] = useState<number[][]>(Array(9).fill(null).map(() => Array(9).fill(0)));
+    const [originalBoard, setOriginalBoard] = useState<number[][]>(Array(9).fill(null).map(() => Array(9).fill(0)));
     const [error, setError] = useState<string | null>(null);
 
     const handleChange = (row: number, col: number, value: string) => {
@@ -19,6 +17,8 @@ export default function SudokuBoard() {
 
     const handleSolve = async () => {
         setError(null);
+        setOriginalBoard(board.map(r => [...r])); // snapshot BEFORE solving
+
         try {
             const response = await fetch('http://127.0.0.1:8000/api/solve/', {
                 method: 'POST',
@@ -41,6 +41,20 @@ export default function SudokuBoard() {
         }
     };
 
+    // Reset board to the original puzzle input (before solving)
+    const handleReset = () => {
+        setBoard(originalBoard.map(r => [...r]));
+        setError(null);
+    };
+
+    // Clear board completely to an empty 9x9 grid
+    const handleClear = () => {
+        const empty = Array(9).fill(null).map(() => Array(9).fill(0));
+        setBoard(empty);
+        setOriginalBoard(empty);
+        setError(null);
+    };
+
     return (
         <div>
             <div className="sudoku-board">
@@ -59,7 +73,9 @@ export default function SudokuBoard() {
                     ))
                 ))}
             </div>
-            <button onClick={handleSolve}>Solve</button>
+            <button onClick={handleSolve}>Solve  </button>
+            <button onClick={handleReset}>Reset  </button>
+            <button onClick={handleClear}>Clear  </button>
             {error && <p style={{ color: 'red' }}>{error}</p>}
         </div>
     );
